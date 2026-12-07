@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Account — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="account">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">FAMILY</div>
+    <p class="caps-ui page-kicker">SUMU° FAMILY ACCOUNT</p>
+    <h1 class="page-title" id="accHeroTitle">Sign in or manage your orders.</h1>
+  </section>
+
+  <div id="authSection" class="auth-wrap" style="display:none">
+    <div class="box">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabSignIn" type="button">Sign In</button>
+        <button class="auth-tab" id="tabSignUp" type="button">Create Account</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="field"><label for="lId">Phone or Email</label><input class="input" id="lId" required placeholder="e.g. sumu@gmail.com or 01711000123"></div>
+        <div class="field"><label for="lPass">Password</label><input class="input" id="lPass" type="password" required placeholder="Enter password (demo: 1234)"></div>
+        <button class="btn-bag" type="submit" style="width:100%">Sign In <span class="arrow">→</span></button>
+        <p style="margin-top:14px;font-size:12px;color:var(--muted);text-align:center">Demo Account: <strong>sumu@gmail.com</strong> · Password: <strong>1234</strong></p>
+      </form>
+
+      <form id="registerForm" style="display:none">
+        <div class="field"><label for="rName">Full Name</label><input class="input" id="rName" required placeholder="e.g. Sumu Rahman"></div>
+        <div class="field"><label for="rPhone">Phone Number</label><input class="input" id="rPhone" required placeholder="e.g. 01711-000000"></div>
+        <div class="field"><label for="rEmail">Email</label><input class="input" id="rEmail" type="email" required placeholder="e.g. sumu@gmail.com"></div>
+        <div class="field"><label for="rAddr">Default Address</label><input class="input" id="rAddr" placeholder="e.g. Dhanmondi, Dhaka"></div>
+        <div class="field"><label for="rPass">Password</label><input class="input" id="rPass" type="password" required placeholder="Create a password"></div>
+        <button class="btn-bag" type="submit" style="width:100%">Create Account <span class="arrow">→</span></button>
+      </form>
+    </div>
+  </div>
+
+  <div id="accountSection" style="display:none">
+    <div class="box" style="margin-bottom:28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+      <div>
+        <span class="caps-ui" style="color:var(--muted)">Signed in as</span>
+        <h2 id="userGreeting" style="font-size:22px;font-weight:500;margin-top:4px"></h2>
+        <p id="userMeta" style="font-size:13px;color:var(--muted);margin-top:2px"></p>
+      </div>
+      <button class="btn-outline" id="logoutBtn" type="button">Log Out →</button>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:40px">
+      <div class="box">
+        <h2 style="font-size:20px;font-weight:500;margin-bottom:16px">Order History</h2>
+        <div id="orderHistory"></div>
+      </div>
+      <div class="box">
+        <h2 style="font-size:20px;font-weight:500;margin-bottom:16px">Saved Delivery Address</h2>
+        <div id="addrList"></div>
+      </div>
+    </div>
+
+    <h2 style="font-size:22px;font-weight:500;margin-bottom:20px">Saved Wishlist</h2>
+    <div class="grid-4" id="wishGrid"></div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { state, formatBDT, TRACK_STEPS, getProduct, cropPos, itemTitle, addToBag, toggleWishlist, registerUser, loginUser, logoutUser, copyText, showToast, flyToBag } = window.SUMU;
+
+  const authSec = document.getElementById("authSection");
+  const accSec = document.getElementById("accountSection");
+  const heroTitle = document.getElementById("accHeroTitle");
+  const loginForm = document.getElementById("loginForm");
+  const regForm = document.getElementById("registerForm");
+  const tabIn = document.getElementById("tabSignIn");
+  const tabUp = document.getElementById("tabSignUp");
+
+  tabIn.addEventListener("click", () => {
+    tabIn.classList.add("active"); tabUp.classList.remove("active");
+    loginForm.style.display = "block"; regForm.style.display = "none";
+  });
+  tabUp.addEventListener("click", () => {
+    tabUp.classList.add("active"); tabIn.classList.remove("active");
+    regForm.style.display = "block"; loginForm.style.display = "none";
+  });
+
+  loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = loginUser(document.getElementById("lId").value, document.getElementById("lPass").value);
+    if (!res.ok) { showToast(res.error); return; }
+    showToast(`Welcome back, ${res.user.name}!`);
+    render();
+  });
+
+  regForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = registerUser({
+      name: document.getElementById("rName").value.trim(),
+      phone: document.getElementById("rPhone").value.trim(),
+      email: document.getElementById("rEmail").value.trim(),
+      address: document.getElementById("rAddr").value.trim(),
+      password: document.getElementById("rPass").value
+    });
+    if (!res.ok) { showToast(res.error); return; }
+    showToast("Account created & signed in!");
+    render();
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    logoutUser();
+    showToast("Signed out safely.");
+    render();
+  });
+
+  function render() {
+    if (!state.user) {
+      authSec.style.display = "block";
+      accSec.style.display = "none";
+      heroTitle.textContent = "Sign in or create your sumu° account.";
+      return;
+    }
+
+    authSec.style.display = "none";
+    accSec.style.display = "block";
+    heroTitle.textContent = `Welcome, ${state.user.name.split(" ")[0]}.`;
+    document.getElementById("userGreeting").textContent = state.user.name;
+    document.getElementById("userMeta").textContent = `${state.user.phone} · ${state.user.email}`;
+
+    document.getElementById("orderHistory").innerHTML = state.orders.map((o) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <strong>${o.id}</strong>
+            <button class="copy-chip" data-copy="${o.id}" type="button" style="padding:3px 9px;font-size:10px">Copy</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${o.date} · ${TRACK_STEPS[o.statusIndex].title} · ${formatBDT(o.total)}</div>
+        </div>
+        <a class="btn-outline" href="track.html?id=${o.id}">Track</a>
+      </div>
+    `).join("");
+
+    document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copyText(b.dataset.copy, "Order ID")));
+
+    document.getElementById("addrList").innerHTML = `
+      <div style="padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)">
+        <span class="caps-ui" style="font-size:9px;color:var(--muted)">Primary Address</span>
+        <p style="font-weight:500;margin:4px 0">${state.user.name}</p>
+        <p style="font-size:13px;color:var(--muted)">${state.user.address || "No default address saved yet (add at checkout)"}</p>
+        <p style="font-size:13px;color:var(--muted);margin-top:4px">${state.user.phone}</p>
+      </div>
+    `;
+
+    const wishGrid = document.getElementById("wishGrid");
+    if (state.wishlist.length === 0) {
+      wishGrid.innerHTML = `<div class="box" style="grid-column:1/-1"><p>No saved items yet. Tap the heart on any piece in the shop.</p></div>`;
+      return;
+    }
+
+    wishGrid.innerHTML = state.wishlist.map((key) => {
+      const [id, r] = key.split("-");
+      const p = getProduct(id);
+      const row = +r;
+      return `
+        <article class="card">
+          <div class="card-media"><div class="sprite" style="background-position:${cropPos(p.col, row)}"></div></div>
+          <div class="card-meta"><span class="card-title">${itemTitle(p, row)}</span><span class="card-price">${formatBDT(p.price)}</span></div>
+          <div class="card-actions" style="margin-top:14px">
+            <button class="btn-bag" data-wadd="${p.id}" data-r="${row}" type="button">Add to Bag →</button>
+            <button class="btn-outline" data-wrem="${p.id}" data-r="${row}" type="button">✕</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    wishGrid.querySelectorAll("[data-wadd]").forEach((b) => b.addEventListener("click", () => {
+      const p = getProduct(b.dataset.wadd);
+      const row = +b.dataset.r;
+      const cardEl = b.closest(".card");
+      const spriteEl = cardEl ? cardEl.querySelector(".sprite") : null;
+      flyToBag(spriteEl ? spriteEl.getBoundingClientRect() : null, p.col, row, () => {
+        addToBag(p.id, row, "2–3Y", 1);
+        showToast("Added from wishlist to bag");
+      });
+    }));
+
+    wishGrid.querySelectorAll("[data-wrem]").forEach((b) => b.addEventListener("click", () => {
+      toggleWishlist(b.dataset.wrem, +b.dataset.r);
+      render();
+    }));
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

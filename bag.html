@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Bag — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="bag">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">BAG</div>
+    <p class="caps-ui page-kicker">STEP 1 OF 3 · REVIEW BAG</p>
+    <h1 class="page-title">Your sumu° selections.</h1>
+  </section>
+
+  <div class="split-layout" id="bagLayout">
+    <div class="box" id="bagItemsBox"></div>
+    <div class="box sticky-box" id="bagSummaryBox"></div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { state, saveState, formatBDT, getProduct, cropPos, itemTitle, bagPricing, updateBagQty, removeBagItem, showToast } = window.SUMU;
+  const itemsBox = document.getElementById("bagItemsBox");
+  const summaryBox = document.getElementById("bagSummaryBox");
+
+  function render() {
+    if (state.bag.length === 0) {
+      itemsBox.innerHTML = `<div style="padding:36px 10px;text-align:center"><p style="font-size:18px;font-weight:500;margin-bottom:8px">Your bag is currently empty.</p><p style="font-size:14px;color:var(--muted);margin-bottom:22px">Pick a romper, cardigan or dungarees to get started.</p><a class="btn-bag" href="shop.html">Explore Collection <span class="arrow">→</span></a></div>`;
+      summaryBox.innerHTML = `<p style="font-size:13.5px;color:var(--muted)">Free delivery across Bangladesh on orders over ৳3,000. Cash on Delivery & bKash available.</p>`;
+      return;
+    }
+
+    const pricing = bagPricing();
+
+    itemsBox.innerHTML = state.bag.map((line, idx) => {
+      const prod = getProduct(line.productId);
+      return `
+        <div class="bag-line">
+          <a class="bag-thumb" href="product.html?id=${prod.id}&col=${line.row}"><div class="sprite" style="background-position:${cropPos(prod.col, line.row)}"></div></a>
+          <div>
+            <a href="product.html?id=${prod.id}&col=${line.row}" style="font-size:16px;font-weight:500">${itemTitle(prod, line.row)}</a>
+            <p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Size ${line.size} · ${formatBDT(line.price)} each</p>
+            <div class="qty-ctrl">
+              <button type="button" data-dec="${idx}">−</button><span>${line.qty}</span><button type="button" data-inc="${idx}">+</button>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <p style="font-size:16px;font-weight:500">${formatBDT(line.price * line.qty)}</p>
+            <button type="button" data-rem="${idx}" style="font-size:11.5px;color:var(--muted);margin-top:8px;text-decoration:underline">Remove</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    itemsBox.querySelectorAll("[data-dec]").forEach((b) => b.addEventListener("click", () => updateBagQty(+b.dataset.dec, -1)));
+    itemsBox.querySelectorAll("[data-inc]").forEach((b) => b.addEventListener("click", () => updateBagQty(+b.dataset.inc, 1)));
+    itemsBox.querySelectorAll("[data-rem]").forEach((b) => b.addEventListener("click", () => removeBagItem(+b.dataset.rem)));
+
+    summaryBox.innerHTML = `
+      <h2 style="font-size:18px;font-weight:500;margin-bottom:16px">Order Summary</h2>
+      <div class="field">
+        <label for="promoInput">Promo Code (Try SUMU10)</label>
+        <div style="display:flex;gap:8px">
+          <input class="input" id="promoInput" value="${state.promo}" placeholder="SUMU10">
+          <button class="btn-outline" id="applyPromo" type="button">Apply</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="giftInput">Complimentary Gift Note</label>
+        <textarea class="textarea" id="giftInput" rows="2" placeholder="Write a note for the linen pouch...">${state.giftNote}</textarea>
+      </div>
+      <div class="summary-line"><span>Subtotal</span><span>${formatBDT(pricing.subtotal)}</span></div>
+      ${pricing.discount > 0 ? `<div class="summary-line"><span>Discount (10%)</span><span>−${formatBDT(pricing.discount)}</span></div>` : ""}
+      <div class="summary-line"><span>Delivery (Dhaka est.)</span><span>${pricing.shipping === 0 ? "Free" : formatBDT(pricing.shipping)}</span></div>
+      <div class="summary-line total"><span>Total</span><span>${formatBDT(pricing.total)}</span></div>
+      <a class="btn-bag" href="checkout.html" style="width:100%;margin-top:18px;padding:15px 24px">Proceed to Checkout <span class="arrow">→</span></a>
+    `;
+
+    document.getElementById("applyPromo").addEventListener("click", () => {
+      state.promo = document.getElementById("promoInput").value.trim().toUpperCase();
+      saveState();
+      showToast(state.promo === "SUMU10" ? "10% discount applied!" : "Promo updated");
+    });
+    document.getElementById("giftInput").addEventListener("input", (e) => { state.giftNote = e.target.value; saveState(); });
+  }
+
+  window.addEventListener("sumu:update", render);
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Confirmed — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="confirmation">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">THANK YOU</div>
+    <p class="caps-ui page-kicker">STEP 3 OF 3 · ORDER CONFIRMED</p>
+    <h1 class="page-title">Your soft bundle is being prepared.</h1>
+    <div id="confSub" style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"></div>
+  </section>
+
+  <div class="box" id="confBox"></div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { state, formatBDT, getProduct, cropPos, itemTitle, copyText } = window.SUMU;
+  const id = new URLSearchParams(location.search).get("id");
+  const order = state.orders.find((o) => o.id === id) || state.orders[0];
+
+  if (!order) {
+    document.getElementById("confBox").innerHTML = `<p>No recent order found.</p><a class="btn-bag" href="shop.html" style="margin-top:16px">Shop Basics →</a>`;
+    return;
+  }
+
+  document.getElementById("confSub").innerHTML = `
+    <span style="color:var(--muted);font-size:14.5px">Order <strong>${order.id}</strong> confirmed for ${order.customer.name}.</span>
+    <button class="copy-chip" id="copyOrderBtn" type="button">Copy Tracking Code: ${order.id}</button>
+  `;
+  document.getElementById("copyOrderBtn").addEventListener("click", () => copyText(order.id, "Tracking Code"));
+
+  document.getElementById("confBox").innerHTML = `
+    <div class="grid-2">
+      <div>
+        <p class="caps-ui" style="color:var(--muted)">Delivery Details</p>
+        <p style="margin:10px 0 4px;font-weight:500">${order.customer.name}</p>
+        <p style="font-size:13.5px;color:var(--muted)">${order.customer.address}</p>
+        <p style="font-size:13.5px;color:var(--muted)">${order.customer.phone}</p>
+        <p style="font-size:13px;margin-top:12px">Zone: <strong>${order.deliveryMethod}</strong></p>
+        <p style="font-size:13px">Payment: <strong>${order.paymentMethod}</strong>${order.trxId ? " (TrxID: " + order.trxId + ")" : ""}</p>
+      </div>
+      <div>
+        <p class="caps-ui" style="color:var(--muted)">Items (${order.items.length})</p>
+        ${order.items.map((line) => {
+          const p = getProduct(line.productId);
+          return `
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)">
+              <div class="bag-thumb" style="width:48px;height:48px"><div class="sprite" style="background-position:${cropPos(p.col, line.row)}"></div></div>
+              <span style="flex:1;font-size:13.5px">${itemTitle(p, line.row)} (${line.size}) × ${line.qty}</span>
+              <strong>${formatBDT(line.price * line.qty)}</strong>
+            </div>
+          `;
+        }).join("")}
+        <div class="summary-line total"><span>Total Payable / Paid</span><span>${formatBDT(order.total)}</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:26px;flex-wrap:wrap">
+      <a class="btn-bag" href="track.html?id=${order.id}">Track Live Delivery <span class="arrow">→</span></a>
+      <a class="btn-outline" href="shop.html">Continue Shopping</a>
+    </div>
+  `;
+});
+</script>
+</body>
+</html>

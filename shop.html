@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop All Basics — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="shop">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">SHOP</div>
+    <p class="caps-ui page-kicker">THE BASICS — 20 COLOURWAYS · CASH ON DELIVERY ALL OVER BANGLADESH</p>
+    <h1 class="page-title">Soft everyday pieces for ages 1–6.</h1>
+    <p class="page-sub">Free delivery across Bangladesh on orders over ৳3,000. Filter by garment or botanical colourway.</p>
+  </section>
+
+  <div class="toolbar">
+    <div class="filter-pills" id="catFilters">
+      <button class="pill-btn active" data-cat="all">All (5)</button>
+      <button class="pill-btn" data-cat="romper">Rompers</button>
+      <button class="pill-btn" data-cat="dungarees">Dungarees</button>
+      <button class="pill-btn" data-cat="tee">Tees</button>
+      <button class="pill-btn" data-cat="cardigan">Cardigans</button>
+      <button class="pill-btn" data-cat="hat">Bucket Hats</button>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;max-width:520px">
+      <div class="filter-pills" id="colFilters">
+        <button class="pill-btn active" data-col="all">All Colours</button>
+        <button class="pill-btn" data-col="0">Peach</button>
+        <button class="pill-btn" data-col="1">Pink</button>
+        <button class="pill-btn" data-col="2">Sage</button>
+        <button class="pill-btn" data-col="3">Butter</button>
+      </div>
+      <input class="input search-input-mob" id="searchInput" type="search" placeholder="Search basics..." style="width:190px">
+    </div>
+  </div>
+
+  <div class="grid-3" id="shopGrid"></div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { PRODUCTS, COLOURS, formatBDT, cropPos, itemTitle, addToBag, toggleWishlist, isWishlisted, showToast, flyToBag } = window.SUMU;
+  const grid = document.getElementById("shopGrid");
+  let activeCat = "all", activeCol = "all", query = "";
+  const cardRows = Object.fromEntries(PRODUCTS.map((p) => [p.id, p.defaultRow]));
+
+  function render() {
+    const list = PRODUCTS.filter((p) => {
+      if (activeCat !== "all" && p.id !== activeCat) return false;
+      if (query && !p.kind.toLowerCase().includes(query) && !p.description.toLowerCase().includes(query)) return false;
+      return true;
+    });
+
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="box" style="grid-column:1/-1;text-align:center"><p>No pieces match your filter.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((p) => {
+      const row = activeCol === "all" ? cardRows[p.id] : +activeCol;
+      const wished = isWishlisted(p.id, row);
+      return `
+        <article class="card">
+          <div class="card-media">
+            <button class="wish-btn ${wished ? "active" : ""}" data-wish="${p.id}" data-row="${row}" type="button" aria-label="Save to wishlist">
+              <svg viewBox="0 0 16 16"><path d="M8 13.5S2.2 9.8 2.2 5.6A3.2 3.2 0 0 1 8 3.7a3.2 3.2 0 0 1 5.8 1.9c0 4.2-5.8 7.9-5.8 7.9z"/></svg>
+            </button>
+            <a href="product.html?id=${p.id}&col=${row}" style="display:grid;place-items:center;width:100%;height:100%">
+              <div class="sprite" style="background-position:${cropPos(p.col, row)}"></div>
+            </a>
+          </div>
+          <span class="caps-ui" style="color:var(--muted);font-size:9px">${p.category}</span>
+          <div class="card-meta">
+            <a class="card-title" href="product.html?id=${p.id}&col=${row}">${itemTitle(p, row)}</a>
+            <span class="card-price">${formatBDT(p.price)}</span>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:6px">${p.description}</p>
+          <div class="card-swatches">
+            ${COLOURS.map((c, r) => `<button class="mini-swatch ${r === row ? "active" : ""}" data-sw="${p.id}" data-r="${r}" style="background:${c.hex}" aria-label="${c.name}"></button>`).join("")}
+          </div>
+          <div class="card-actions">
+            <button class="btn-bag" data-add="${p.id}" data-r="${row}" type="button">Add to Bag <span class="arrow">→</span></button>
+            <a class="btn-outline" href="product.html?id=${p.id}&col=${row}">Details</a>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-sw]").forEach((b) => b.addEventListener("click", () => {
+      activeCol = "all";
+      document.querySelectorAll("#colFilters .pill-btn").forEach((x) => x.classList.toggle("active", x.dataset.col === "all"));
+      cardRows[b.dataset.sw] = +b.dataset.r;
+      render();
+    }));
+
+    grid.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => {
+      const prod = PRODUCTS.find((x) => x.id === b.dataset.add);
+      const row = +b.dataset.r;
+      const cardEl = b.closest(".card");
+      const spriteEl = cardEl ? cardEl.querySelector(".sprite") : null;
+      const fromRect = spriteEl ? spriteEl.getBoundingClientRect() : null;
+
+      b.classList.add("added");
+      b.textContent = "Added ✓";
+
+      flyToBag(fromRect, prod.col, row, () => {
+        addToBag(prod.id, row, "2–3Y", 1);
+        showToast(`${itemTitle(prod, row)} added to bag`);
+        setTimeout(() => {
+          b.classList.remove("added");
+          b.innerHTML = `Add to Bag <span class="arrow">→</span>`;
+        }, 900);
+      });
+    }));
+
+    grid.querySelectorAll("[data-wish]").forEach((b) => b.addEventListener("click", () => {
+      const added = toggleWishlist(b.dataset.wish, +b.dataset.row);
+      showToast(added ? "Saved to wishlist" : "Removed from wishlist");
+      render();
+    }));
+  }
+
+  document.querySelectorAll("#catFilters .pill-btn").forEach((btn) => btn.addEventListener("click", () => {
+    activeCat = btn.dataset.cat;
+    document.querySelectorAll("#catFilters .pill-btn").forEach((x) => x.classList.toggle("active", x === btn));
+    render();
+  }));
+
+  document.querySelectorAll("#colFilters .pill-btn").forEach((btn) => btn.addEventListener("click", () => {
+    activeCol = btn.dataset.col;
+    document.querySelectorAll("#colFilters .pill-btn").forEach((x) => x.classList.toggle("active", x === btn));
+    render();
+  }));
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    query = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>

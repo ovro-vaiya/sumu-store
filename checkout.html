@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="checkout">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">ORDER</div>
+    <p class="caps-ui page-kicker">STEP 2 OF 3 · DELIVERY & PAYMENT</p>
+    <h1 class="page-title">Where in Bangladesh should we deliver?</h1>
+  </section>
+
+  <form class="split-layout" id="checkoutForm">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+        <h2 style="font-size:18px;font-weight:500">1. Receiver Details</h2>
+        <button class="btn-outline" id="fillSavedBtn" type="button" style="display:none;padding:7px 14px">Use Account Info</button>
+      </div>
+
+      <div class="grid-2" style="gap:14px">
+        <div class="field"><label for="cName">Full Name</label><input class="input" id="cName" required placeholder="e.g. Sumu Rahman"></div>
+        <div class="field"><label for="cPhone">Mobile Number (11 Digits)</label><input class="input" id="cPhone" required placeholder="e.g. 01711-000000"></div>
+      </div>
+      <div class="field"><label for="cEmail">Email for Order Receipt</label><input class="input" id="cEmail" type="email" required placeholder="e.g. sumu@gmail.com"></div>
+      <div class="field"><label for="cAddr">Full Address (House, Road, Area, Thana/District)</label><input class="input" id="cAddr" required placeholder="e.g. House 14, Road 7, Dhanmondi, Dhaka 1205"></div>
+
+      <h2 style="font-size:18px;font-weight:500;margin:24px 0 14px">2. Delivery Zone (Free over ৳3,000)</h2>
+      <div class="field">
+        <select class="select" id="deliveryZone">
+          <option value="dhaka">Inside Dhaka (24–48 hrs) — ৳70</option>
+          <option value="sub">Dhaka Sub-area (Gazipur, Savar, Narayanganj) — ৳100</option>
+          <option value="outside">Outside Dhaka (All 64 Districts · 2–4 days) — ৳130</option>
+        </select>
+      </div>
+
+      <h2 style="font-size:18px;font-weight:500;margin:24px 0 14px">3. Payment Method</h2>
+      <div class="filter-pills" id="payMethods">
+        <button class="pill-btn active" type="button" data-pay="Cash on Delivery">Cash on Delivery</button>
+        <button class="pill-btn" type="button" data-pay="bKash">bKash</button>
+        <button class="pill-btn" type="button" data-pay="Nagad">Nagad</button>
+        <button class="pill-btn" type="button" data-pay="Card (Visa / Mastercard)">Card</button>
+      </div>
+
+      <div id="mfsBox" style="display:none;margin-top:16px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)">
+        <p style="font-size:12.5px;line-height:1.55;margin-bottom:10px">
+          Send Payment to Merchant / Personal: <strong id="mfsNum">01700-000000</strong> (<span id="mfsName">bKash</span>)
+        </p>
+        <input class="input" id="trxId" placeholder="Enter Transaction ID (TrxID) e.g. 9A7B2C4D">
+      </div>
+    </div>
+
+    <div class="box sticky-box" id="checkoutSummary"></div>
+  </form>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { state, formatBDT, getProduct, cropPos, itemTitle, bagPricing, placeOrder, showToast } = window.SUMU;
+  const summaryEl = document.getElementById("checkoutSummary");
+  const zoneEl = document.getElementById("deliveryZone");
+  const mfsBox = document.getElementById("mfsBox");
+  const fillBtn = document.getElementById("fillSavedBtn");
+  let paymentMethod = "Cash on Delivery";
+
+  if (state.user) {
+    fillBtn.style.display = "inline-flex";
+    fillBtn.addEventListener("click", () => {
+      document.getElementById("cName").value = state.user.name || "";
+      document.getElementById("cPhone").value = state.user.phone || "";
+      document.getElementById("cEmail").value = state.user.email || "";
+      document.getElementById("cAddr").value = state.user.address || "";
+      showToast("Account details filled!");
+    });
+  }
+
+  if (state.bag.length === 0) {
+    summaryEl.innerHTML = `<p style="margin-bottom:14px">Your bag is empty.</p><a class="btn-bag" href="shop.html">Shop First <span class="arrow">→</span></a>`;
+    return;
+  }
+
+  function renderSummary() {
+    const pricing = bagPricing(zoneEl.value);
+    summaryEl.innerHTML = `
+      <h2 style="font-size:18px;font-weight:500;margin-bottom:14px">Order Review</h2>
+      ${state.bag.map((line) => {
+        const prod = getProduct(line.productId);
+        return `
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)">
+            <div class="bag-thumb" style="width:52px;height:52px"><div class="sprite" style="background-position:${cropPos(prod.col, line.row)}"></div></div>
+            <div style="flex:1;font-size:13px"><strong>${itemTitle(prod, line.row)}</strong><div style="color:var(--muted)">Size ${line.size} × ${line.qty}</div></div>
+            <span style="font-size:13.5px;font-weight:500">${formatBDT(line.price * line.qty)}</span>
+          </div>
+        `;
+      }).join("")}
+      <div class="summary-line"><span>Subtotal</span><span>${formatBDT(pricing.subtotal)}</span></div>
+      ${pricing.discount > 0 ? `<div class="summary-line"><span>Discount</span><span>−${formatBDT(pricing.discount)}</span></div>` : ""}
+      <div class="summary-line"><span>Delivery Fee</span><span>${pricing.shipping === 0 ? "Free" : formatBDT(pricing.shipping)}</span></div>
+      <div class="summary-line total"><span>Total Payable</span><span>${formatBDT(pricing.total)}</span></div>
+      <button class="btn-bag" type="submit" style="width:100%;margin-top:18px;padding:16px 24px">Confirm Order · ${formatBDT(pricing.total)} <span class="arrow">→</span></button>
+    `;
+  }
+
+  document.querySelectorAll("#payMethods .pill-btn").forEach((b) => b.addEventListener("click", () => {
+    paymentMethod = b.dataset.pay;
+    document.querySelectorAll("#payMethods .pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+    const isMfs = paymentMethod === "bKash" || paymentMethod === "Nagad";
+    mfsBox.style.display = isMfs ? "block" : "none";
+    if (isMfs) document.getElementById("mfsName").textContent = paymentMethod;
+  }));
+
+  zoneEl.addEventListener("change", renderSummary);
+
+  document.getElementById("checkoutForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const order = placeOrder({
+      customer: {
+        name: document.getElementById("cName").value.trim(),
+        phone: document.getElementById("cPhone").value.trim(),
+        email: document.getElementById("cEmail").value.trim(),
+        address: document.getElementById("cAddr").value.trim()
+      },
+      zoneId: zoneEl.value,
+      paymentMethod,
+      trxId: document.getElementById("trxId").value.trim()
+    });
+    showToast(`Order ${order.id} confirmed!`);
+    location.href = `confirmation.html?id=${order.id}`;
+  });
+
+  renderSummary();
+});
+</script>
+</body>
+</html>

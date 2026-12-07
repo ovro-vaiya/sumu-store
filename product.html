@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Detail — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="product">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <p style="margin-bottom:24px;font-size:12px;color:var(--muted)">
+    <a href="index.html">Home</a> / <a href="shop.html">Shop</a> / <span id="crumbName">Product</span>
+  </p>
+
+  <section class="grid-2" style="align-items:start">
+    <div class="box" style="aspect-ratio:1/1;display:grid;place-items:center;background:radial-gradient(circle,#F4EAE0 0%,var(--surface) 75%)">
+      <div style="position:relative;width:84%;height:84%">
+        <div id="pdpSprite" class="sprite" style="position:absolute;inset:0"></div>
+        <div id="pdpSprite2" class="sprite" style="position:absolute;inset:0;opacity:0"></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="caps-ui" id="pdpCat" style="color:var(--muted)"></p>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 14px">
+        <h1 id="pdpTitle" style="font-size:clamp(28px,3.2vw,42px);font-weight:500;letter-spacing:-.025em"></h1>
+        <span id="pdpPrice" style="font-size:24px;font-weight:600"></span>
+      </div>
+      <p id="pdpDesc" style="font-size:15px;line-height:1.65;color:var(--muted)"></p>
+
+      <div style="margin:26px 0">
+        <p class="caps-ui" style="font-size:9.5px;margin-bottom:10px">Colour: <strong id="pdpColourName"></strong></p>
+        <div class="swatches" id="pdpSwatches" style="margin:0"></div>
+      </div>
+
+      <div style="margin:22px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span class="caps-ui" style="font-size:9.5px">Select Size</span>
+          <a class="btn-text" href="size-guide.html" style="font-size:9.5px">Size Guide</a>
+        </div>
+        <div class="filter-pills" id="pdpSizes"></div>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;margin:26px 0;flex-wrap:wrap">
+        <button class="btn-bag" id="pdpAdd" type="button" style="flex:1;min-width:220px;padding:16px 28px">
+          ADD TO BAG <span class="arrow">→</span>
+        </button>
+        <button class="btn-outline" id="pdpWish" type="button">Save ♡</button>
+      </div>
+
+      <div class="box" style="padding:20px;margin-top:24px">
+        <div class="summary-line"><span>Fabric</span><span id="pdpFabric" style="text-align:right;max-width:65%;color:var(--muted)"></span></div>
+        <div class="summary-line"><span>Washing Care</span><span id="pdpCare" style="text-align:right;max-width:65%;color:var(--muted)"></span></div>
+        <div class="summary-line total" style="font-size:13px;font-weight:500"><span>Delivery</span><span>Inside Dhaka ৳70 · Free over ৳3,000</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-top:64px">
+    <h2 style="font-size:22px;font-weight:500;margin-bottom:20px">Parent Reviews (4.9 ★)</h2>
+    <div class="grid-3">
+      <div class="box"><p style="font-size:13.5px;line-height:1.6">"The organic cotton feels buttery even after ten washes. True to size for our 2-year-old."</p><p style="margin-top:12px;font-size:11px;color:var(--muted)">— Tasnim A. · Dhaka</p></div>
+      <div class="box"><p style="font-size:13.5px;line-height:1.6">"Came wrapped in the cutest linen pouch. Cash on Delivery reached Chattogram in 2 days."</p><p style="margin-top:12px;font-size:11px;color:var(--muted)">— Farhan K. · Chattogram</p></div>
+      <div class="box"><p style="font-size:13.5px;line-height:1.6">"Softest Sage shade ever. Already ordered a second colourway for gifting."</p><p style="margin-top:12px;font-size:11px;color:var(--muted)">— Meera S. · Sylhet</p></div>
+    </div>
+  </section>
+
+  <section style="margin-top:64px">
+    <h2 style="font-size:22px;font-weight:500;margin-bottom:20px">Pair It With</h2>
+    <div class="grid-4" id="relatedGrid"></div>
+  </section>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { PRODUCTS, COLOURS, SIZES, formatBDT, getProduct, cropPos, itemTitle, addToBag, toggleWishlist, isWishlisted, showToast, wipeSprite, flyToBag } = window.SUMU;
+  const params = new URLSearchParams(location.search);
+  const prod = getProduct(params.get("id") || "romper");
+  let row = Math.min(3, Math.max(0, +(params.get("col") ?? prod.defaultRow)));
+  let size = "2–3Y";
+
+  const sprite = document.getElementById("pdpSprite");
+  const sprite2 = document.getElementById("pdpSprite2");
+  const titleEl = document.getElementById("pdpTitle");
+  const colourEl = document.getElementById("pdpColourName");
+  const wishBtn = document.getElementById("pdpWish");
+
+  document.getElementById("pdpCat").textContent = prod.category;
+  document.getElementById("pdpPrice").textContent = formatBDT(prod.price);
+  document.getElementById("pdpDesc").textContent = prod.description;
+  document.getElementById("pdpFabric").textContent = prod.fabric;
+  document.getElementById("pdpCare").textContent = prod.care;
+  sprite.style.backgroundPosition = cropPos(prod.col, row);
+
+  function sync(animateColour = false) {
+    const name = itemTitle(prod, row);
+    document.title = `${name} — sumu°`;
+    document.getElementById("crumbName").textContent = name;
+    titleEl.textContent = name;
+    colourEl.textContent = COLOURS[row].name;
+    if (animateColour) wipeSprite(sprite, sprite2, prod.col, row);
+    wishBtn.textContent = isWishlisted(prod.id, row) ? "Saved ♥" : "Save ♡";
+    document.querySelectorAll("#pdpSwatches .swatch").forEach((s, i) => s.setAttribute("aria-checked", String(i === row)));
+    document.querySelectorAll("#pdpSizes .pill-btn").forEach((b) => b.classList.toggle("active", b.textContent === size));
+  }
+
+  document.getElementById("pdpSwatches").innerHTML = COLOURS.map((c, r) =>
+    `<button class="swatch" type="button" style="background:${c.hex};width:28px;height:28px" aria-label="${c.name}" data-r="${r}"></button>`
+  ).join("");
+  document.querySelectorAll("#pdpSwatches .swatch").forEach((s) => s.addEventListener("click", () => {
+    if (+s.dataset.r === row) return;
+    row = +s.dataset.r;
+    sync(true);
+  }));
+
+  document.getElementById("pdpSizes").innerHTML = SIZES.map((sz) => `<button class="pill-btn" type="button">${sz}</button>`).join("");
+  document.querySelectorAll("#pdpSizes .pill-btn").forEach((b) => b.addEventListener("click", () => { size = b.textContent; sync(false); }));
+
+  const addBtn = document.getElementById("pdpAdd");
+  addBtn.addEventListener("click", () => {
+    addBtn.classList.add("added");
+    addBtn.textContent = "ADDED TO BAG ✓";
+    flyToBag(sprite.getBoundingClientRect(), prod.col, row, () => {
+      addToBag(prod.id, row, size, 1);
+      showToast(`${itemTitle(prod, row)} (${size}) added to bag`);
+    });
+    setTimeout(() => {
+      addBtn.classList.remove("added");
+      addBtn.innerHTML = `ADD TO BAG <span class="arrow">→</span>`;
+    }, 1500);
+  });
+
+  wishBtn.addEventListener("click", () => {
+    const added = toggleWishlist(prod.id, row);
+    showToast(added ? "Saved to wishlist" : "Removed from wishlist");
+    sync(false);
+  });
+
+  document.getElementById("relatedGrid").innerHTML = PRODUCTS.filter((p) => p.id !== prod.id).map((p) => `
+    <a class="card" href="product.html?id=${p.id}&col=${p.defaultRow}">
+      <div class="card-media"><div class="sprite" style="background-position:${cropPos(p.col, p.defaultRow)}"></div></div>
+      <div class="card-meta"><span class="card-title">${itemTitle(p, p.defaultRow)}</span><span class="card-price">${formatBDT(p.price)}</span></div>
+    </a>
+  `).join("");
+
+  sync(false);
+});
+</script>
+</body>
+</html>

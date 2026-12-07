@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sumu° — Soft things for small people</title>
+<meta name="description" content="sumu° organic-cotton basics for ages 1–6: rompers, dungarees, tees, cardigans and hats in soft peach, pink, sage and butter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body class="page-home">
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <filter id="clean" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="1.1" intercept="-0.1"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
+
+<main class="hero" id="hero">
+  <a class="logo" href="index.html">sumu<sup>°</sup></a>
+
+  <p class="tagline caps">SOFT THINGS FOR SMALL PEOPLE<br>AGES 1–6</p>
+
+  <nav class="nav" aria-label="Primary">
+    <button class="glass-pill menu-link" data-open-menu type="button">MENU</button>
+    <a class="glass-pill shop-link" data-transition href="shop.html">SHOP</a>
+
+    <button class="icon-btn glass-btn mobile-menu-btn" data-open-menu type="button" aria-label="Open menu">
+      <svg viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/></svg>
+    </button>
+
+    <a class="icon-btn glass-btn" href="account.html" aria-label="Account & Wishlist">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.7"/><path d="M2.8 14a5.2 5.2 0 0 1 10.4 0"/></svg>
+    </a>
+
+    <button class="bag glass-btn" id="bagBtn" type="button" aria-label="Bag, 0 items">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3.5 5.5h9l-.7 8h-7.6z"/>
+        <path d="M5.8 5.5V4.4a2.2 2.2 0 0 1 4.4 0v1.1"/>
+      </svg>
+      <span class="bag-count" id="bagCount" aria-hidden="true">0</span>
+    </button>
+  </nav>
+
+  <p class="label-left caps">THE BASICS — 20 PIECES</p>
+  <p class="label-right caps">ORGANIC COTTON<br>KNIT</p>
+  <div class="label-vert caps"><span>EVERYDAY ESSENTIALS FOR LITTLE EXPLORERS</span></div>
+
+  <div class="index">
+    <div class="index-num-wrap">
+      <span class="index-num" id="indexNum">01</span>
+    </div>
+    <span class="index-bar" aria-hidden="true"></span>
+    <div class="index-labels">
+      <span class="index-label caps is-primary" id="indexPrimary">ROMPER<br>COLLECTION</span>
+      <span class="index-label caps is-choose" aria-hidden="true">CHOOSE<br>A COLOUR</span>
+    </div>
+  </div>
+
+  <a class="scroll-hint glass-btn" data-transition href="shop.html">
+    <span class="scroll-text">EXPLORE ALL BASICS</span>
+  </a>
+
+  <div class="stage" id="stage">
+    <div class="ghost" aria-hidden="true">SOFT</div>
+    <div class="shadow" id="shadow" aria-hidden="true"></div>
+
+    <div class="dots" id="dots" aria-hidden="true">
+      <span class="dot active"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+
+    <button class="close" id="closeBtn" type="button" aria-label="Close">
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/>
+      </svg>
+    </button>
+
+    <section class="panel" id="panel" aria-live="polite">
+      <p class="panel-cat caps" id="panelCat"></p>
+      <div class="panel-title-row">
+        <h2 class="panel-title" id="panelTitle"></h2>
+        <span class="panel-price" id="panelPrice"></span>
+      </div>
+      <p class="panel-desc" id="panelDesc"></p>
+      <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour"></div>
+      <div class="hero-sizes" id="heroSizes" role="radiogroup" aria-label="Size"></div>
+      <div class="panel-actions">
+        <button class="btn-bag" id="addBagBtn" type="button">ADD TO BAG <span class="arrow">→</span></button>
+        <a class="btn-text" id="viewDetailLink" href="product.html?id=romper">FULL DETAILS</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="js/sumu.js"></script>
+<script src="js/hero.js"></script>
+</body>
+</html>

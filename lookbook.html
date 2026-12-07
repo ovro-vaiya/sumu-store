@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seasonal Lookbook — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="lookbook">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">MUSE</div>
+    <p class="caps-ui page-kicker">AUTUMN / SPRING CAPSULE</p>
+    <h1 class="page-title">Softly layered for sunny mornings & gentle naps.</h1>
+    <p class="page-sub">Mix and match our four signature botanical dyes. Add an entire look in one click.</p>
+  </section>
+
+  <div class="grid-2" id="looksGrid"></div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { formatBDT, getProduct, cropPos, itemTitle, addToBag, showToast, flyToBag } = window.SUMU;
+  const LOOKS = [
+    { title: "01 — Morning Garden", note: "Play-ready organic romper paired with a sun-shielding canvas hat.", pieces: [{ id: "romper", row: 0 }, { id: "hat", row: 2 }] },
+    { title: "02 — Butter Afternoon", note: "Chunky hand-feel cardigan layered over heavyweight jersey.", pieces: [{ id: "cardigan", row: 3 }, { id: "tee", row: 1 }] },
+    { title: "03 — Meadow Explorer", note: "Washed Sage dungarees built for crawling, climbing and rolled cuffs.", pieces: [{ id: "dungarees", row: 2 }, { id: "tee", row: 0 }] },
+    { title: "04 — Sunset Picnic", note: "Warm Peach cardigan and Pink bucket hat in breathable cotton.", pieces: [{ id: "cardigan", row: 0 }, { id: "hat", row: 1 }] }
+  ];
+
+  const grid = document.getElementById("looksGrid");
+  grid.innerHTML = LOOKS.map((look, idx) => {
+    const total = look.pieces.reduce((s, x) => s + getProduct(x.id).price, 0);
+    return `
+      <article class="box" data-look-card="${idx}">
+        <p class="caps-ui" style="color:var(--muted)">${look.title}</p>
+        <p style="margin:8px 0 18px;font-size:14px;color:var(--muted)">${look.note}</p>
+        <div class="grid-2" style="gap:16px;margin-bottom:20px">
+          ${look.pieces.map((x) => {
+            const p = getProduct(x.id);
+            return `
+              <a class="card" href="product.html?id=${p.id}&col=${x.row}" style="padding:14px">
+                <div class="card-media" style="margin-bottom:10px"><div class="sprite" style="background-position:${cropPos(p.col, x.row)}"></div></div>
+                <span style="font-size:13.5px;font-weight:500">${itemTitle(p, x.row)}</span>
+                <span style="font-size:12px;color:var(--muted)">${formatBDT(p.price)}</span>
+              </a>
+            `;
+          }).join("")}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <span style="font-weight:600">Outfit Total: ${formatBDT(total)}</span>
+          <button class="btn-bag" data-look="${idx}" type="button">Add Complete Look <span class="arrow">→</span></button>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  grid.querySelectorAll("[data-look]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = +btn.dataset.look;
+      const look = LOOKS[idx];
+      const cardEl = grid.querySelector(`[data-look-card="${idx}"]`);
+      const sprites = cardEl.querySelectorAll(".sprite");
+
+      btn.classList.add("added");
+      btn.textContent = "ADDED LOOK ✓";
+      setTimeout(() => {
+        btn.classList.remove("added");
+        btn.innerHTML = `Add Complete Look <span class="arrow">→</span>`;
+      }, 1500);
+
+      look.pieces.forEach((x, i) => {
+        const p = getProduct(x.id);
+        const rect = sprites[i] ? sprites[i].getBoundingClientRect() : null;
+        setTimeout(() => {
+          flyToBag(rect, p.col, x.row, () => {
+            addToBag(x.id, x.row, "2–3Y", 1);
+            if (i === look.pieces.length - 1) showToast(`${look.title} added to bag`);
+          });
+        }, i * 130);
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

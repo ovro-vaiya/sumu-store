@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Order — sumu°</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sumu.css">
+</head>
+<body data-page="track">
+<header id="siteHeader"></header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="page-ghost" aria-hidden="true">TRACK</div>
+    <p class="caps-ui page-kicker">FROM DHAKA STUDIO TO YOUR HANDS</p>
+    <h1 class="page-title">Follow your package step by step.</h1>
+    <p class="page-sub">Enter your order code below to follow your parcel from our packing table until the rider hands it to you.</p>
+  </section>
+
+  <div class="box" style="margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <input class="input search-input-mob" id="trackInput" placeholder="Enter Order ID (e.g. SUMU-4812)" style="max-width:300px">
+    <button class="btn-bag" id="trackBtn" type="button">Track Order <span class="arrow">→</span></button>
+    <div class="filter-pills" id="recentOrderPills"></div>
+  </div>
+
+  <div class="box" id="trackResult"></div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="js/sumu.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { state, saveState, TRACK_STEPS, formatBDT, getProduct, cropPos, itemTitle, copyText, showToast } = window.SUMU;
+  const inputEl = document.getElementById("trackInput");
+  const resultEl = document.getElementById("trackResult");
+  const pillsEl = document.getElementById("recentOrderPills");
+
+  let activeId = new URLSearchParams(location.search).get("id") || "";
+  inputEl.value = activeId;
+
+  function renderPills() {
+    pillsEl.innerHTML = state.orders.slice(0, 4).map((o) =>
+      `<button class="pill-btn ${o.id === activeId ? "active" : ""}" data-oid="${o.id}" type="button">${o.id}</button>`
+    ).join("");
+    pillsEl.querySelectorAll("[data-oid]").forEach((b) => b.addEventListener("click", () => {
+      activeId = b.dataset.oid;
+      inputEl.value = activeId;
+      render();
+    }));
+  }
+
+  function render() {
+    renderPills();
+    if (!activeId) {
+      resultEl.innerHTML = `<p style="color:var(--muted);font-size:14px">Enter your Order ID above (or tap one of your recent orders) to see live delivery progress.</p>`;
+      return;
+    }
+
+    const order = state.orders.find((o) => o.id.toUpperCase() === activeId.toUpperCase());
+    if (!order) {
+      resultEl.innerHTML = `<p>Order ID <strong>${activeId}</strong> not found. Need help? Email <strong>info@sumuofficialbd.com</strong>.</p>`;
+      return;
+    }
+
+    const currentStep = TRACK_STEPS[order.statusIndex];
+    const isDelivered = order.statusIndex >= TRACK_STEPS.length - 1;
+
+    resultEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="caps-ui" style="color:var(--muted)">Order ${order.id} · ${order.date} · ${formatBDT(order.total)}</span>
+            <button class="copy-chip" id="copyTrackBtn" type="button">Copy Code</button>
+          </div>
+          <h2 style="font-size:24px;font-weight:500;margin-top:6px">${currentStep.title}</h2>
+          <p style="font-size:13.5px;color:var(--muted)">${currentStep.desc} — Destination: ${order.customer.address}</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          ${!isDelivered ? `<button class="btn-outline" id="advanceStepBtn" type="button">Simulate Next Step →</button>` : `<a class="btn-outline" href="care.html">Need Return / Exchange?</a>`}
+        </div>
+      </div>
+
+      <div class="timeline">
+        ${TRACK_STEPS.map((st, idx) => {
+          const cls = idx < order.statusIndex ? "done" : idx === order.statusIndex ? "current" : "";
+          return `
+            <div class="step-node ${cls}">
+              <div class="step-dot">${idx < order.statusIndex ? "✓" : idx + 1}</div>
+              <p style="font-size:13px;font-weight:600;margin-bottom:4px">${st.title}</p>
+              <p style="font-size:11.5px;color:var(--muted);line-height:1.45">${st.desc}</p>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div style="border-top:1px solid var(--line);padding-top:18px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+        ${order.items.map((line) => {
+          const p = getProduct(line.productId);
+          return `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
+              <div class="bag-thumb" style="width:40px;height:40px"><div class="sprite" style="background-position:${cropPos(p.col, line.row)}"></div></div>
+              <span style="font-size:12.5px">${itemTitle(p, line.row)} · ${line.size} × ${line.qty}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    document.getElementById("copyTrackBtn").addEventListener("click", () => copyText(order.id, "Tracking Code"));
+
+    const adv = document.getElementById("advanceStepBtn");
+    if (adv) {
+      adv.addEventListener("click", () => {
+        if (order.statusIndex < TRACK_STEPS.length - 1) {
+          order.statusIndex += 1;
+          saveState();
+          showToast(order.statusIndex === TRACK_STEPS.length - 1 ? "Delivered safely in your hands!" : `Updated: ${TRACK_STEPS[order.statusIndex].title}`);
+          render();
+        }
+      });
+    }
+  }
+
+  document.getElementById("trackBtn").addEventListener("click", () => {
+    activeId = inputEl.value.trim();
+    render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>
